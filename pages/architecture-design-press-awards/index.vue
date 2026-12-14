@@ -24,7 +24,7 @@ useHead({
 		{
 			rel: 'preload',
 			as: 'image',
-			href: 'https://admin.rkcad.com/assets/' + press.header_image,
+			href: 'https://admin.rkcad.com/assets/' + press.header_image + '?key=xlarge',
 		},
 	],
 	titleTemplate: 'Press & Awards | Rosen Kelly Conway Architecture & Interior Design of Summit NJ',
@@ -79,7 +79,7 @@ const awardArticles = computed(() => {
 	<div class="relative w-full min-h-screen flex flex-wrap flex-col justify-center items-center overflow-hidden press">
 		<div
 			class="page__header"
-			:style="'background-image: url(https://admin.rkcad.com/assets/' + press.header_image + ')'"
+			:style="'background-image: url(https://admin.rkcad.com/assets/' + press.header_image + '?key=xlarge)'"
 		>
 			<LayoutRkc id="rkc-bg-icon-2" class="rkc-bg-icon" />
 			<h1 class="w-full uppercase white tracking-wider" v-html="formattedTitle"></h1>
