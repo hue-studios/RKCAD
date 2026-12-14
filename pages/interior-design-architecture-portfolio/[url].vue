@@ -10,19 +10,28 @@ const { params } = useRoute()
 
 const { readItems } = useDirectusItems()
 
-const data = await readItems('projects', {
-	filter: {
-		url: {
-			_eq: params.url,
+const { data, error } = await useAsyncData('project-' + params.url, () =>
+	readItems('projects', {
+		filter: {
+			url: {
+				_eq: params.url,
+			},
 		},
-	},
-	fields: [
-		'approach,location,before_after.directus_files_id,category,challenge,credits,id,images.directus_files_id.id,images.directus_files_id.description,images.directus_files_id.tags,intro,result,sort,style,title,url,press_and_awards.press_id.category,press_and_awards.press_id.category,press_and_awards.press_id.title,press_and_awards.press_id.description,press_and_awards.press_id.url,press_and_awards.press_id.link,press_and_awards.press_id.images.directus_files_id.id,press_and_awards.press_id.images.directus_files_id.description,press_and_awards.press_id.images.directus_files_id.tags',
-	],
-})
+		fields: [
+			'approach,location,before_after.directus_files_id,category,challenge,credits,id,images.directus_files_id.id,images.directus_files_id.description,images.directus_files_id.tags,intro,result,sort,style,title,url,press_and_awards.press_id.category,press_and_awards.press_id.category,press_and_awards.press_id.title,press_and_awards.press_id.description,press_and_awards.press_id.url,press_and_awards.press_id.link,press_and_awards.press_id.images.directus_files_id.id,press_and_awards.press_id.images.directus_files_id.description,press_and_awards.press_id.images.directus_files_id.tags',
+		],
+	}).then((items) => items?.[0] ?? null),
+)
 
-const project = ref(data[0])
-const isImageLoaded = ref(false)
+if (error.value) {
+	throw createError({ statusCode: 500, statusMessage: error.value.message, fatal: true })
+}
+
+if (!data.value) {
+	throw createError({ statusCode: 404, statusMessage: 'Page Not Found', fatal: true })
+}
+
+const project = computed(() => data.value)
 const category = ref('')
 const title = ref('')
 const description = ref('')
@@ -53,6 +62,10 @@ if (project.value.images.length) {
 title.value =
 	removeFirst(project.value.title) + ' ' + category.value + ' Project | Rosen Kelly Conway Architecture & Design'
 
+// Preload the first slide exactly as UtilitiesSlideshowThumbs renders it
+const heroImageId = project.value.images[0]?.directus_files_id.id
+const heroUrl = (key) => 'https://admin.rkcad.com/assets/' + heroImageId + '?key=' + key
+
 useHead({
 	titleTemplate: title.value,
 	link: [
@@ -60,6 +73,16 @@ useHead({
 			rel: 'canonical',
 			href: 'https://www.rkcad.com/interior-design-architecture-portfolio/' + params.url,
 		},
+		...(heroImageId
+			? [
+					{
+						rel: 'preload',
+						as: 'image',
+						href: heroUrl('large'),
+						imagesrcset: heroUrl('small') + ' 400w, ' + heroUrl('medium') + ' 1024w, ' + heroUrl('large') + ' 1920w',
+					},
+				]
+			: []),
 	],
 	meta: [
 		{
@@ -100,26 +123,9 @@ const showCredits = ref(false)
 function toggleCredits() {
 	showCredits.value = !showCredits.value
 }
-
-onMounted(() => {
-	if (project.value.images.length > 0) {
-		const image = new Image()
-
-		image.src = 'https://admin.rkcad.com/assets/' + project.value.images[0].directus_files_id.id + 'key=xlarge'
-
-		image.onload = () => {
-			isImageLoaded.value = true
-		}
-	} else {
-		isImageLoaded.value = true
-	}
-})
 </script>
 <template>
-	<div
-		v-if="isImageLoaded"
-		class="relative w-full flex items-center justify-center flex-col min-h-screen mx-auto project"
-	>
+	<div class="relative w-full flex items-center justify-center flex-col min-h-screen mx-auto project">
 		<div
 			class="w-full flex items-start lg:items-end flex-col lg:flex-row justify-between tracking-wide mt-4 relative project__header"
 		>
@@ -165,7 +171,10 @@ onMounted(() => {
 				@click.prevent="toggleCredits()"
 				v-html="project.credits"
 			></div>
-			<UtilitiesSlideshowThumbs :slides="project.images" :title="project.title" />
+			<!-- swiper-container is a web component Vue does not SSR; render it on the client only (height is fixed by .project__slideshow) -->
+			<ClientOnly>
+				<UtilitiesSlideshowThumbs :slides="project.images" :title="project.title" />
+			</ClientOnly>
 			<div class="absolute z-10 w-full hidden lg:flex items-center justify-between flex-row project__projects-nav">
 				<ProjectsPrevProjectBtn :sort="project.sort" />
 				<ProjectsNextProjectBtn :sort="project.sort" />
@@ -217,7 +226,6 @@ onMounted(() => {
       <ProjectsPressSlider :slides="project.press_and_awards" />
     </div> -->
 	</div>
-	<LayoutLoader v-else />
 </template>
 
 <style>

@@ -5,7 +5,7 @@
 			<div class="w-full flex flex-col items-start justify-start team-card__header">
 				<div
 					v-if="person.image"
-					:style="'background-image: url(https://admin.rkcad.com/assets/' + person.image + 'key=small)'"
+					:style="'background-image: url(https://admin.rkcad.com/assets/' + person.image + '?key=medium)'"
 					class="bg-repeat-none bg-center bg-cover team-card__header-image shadow-xl"
 				/>
 				<div v-else class="flex items-center justify-center team-card__header-image">

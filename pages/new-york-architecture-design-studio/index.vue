@@ -5,8 +5,26 @@ definePageMeta({
 
 const { readItem } = useDirectusItems()
 
-const about = await readItem('about', 1, {
-	fields: ['header_image,title,who_we_are,our_approach,what_we_do'],
+const { data: aboutData, error } = await useAsyncData('about', () =>
+	readItem('about', 1, {
+		fields: ['header_image,title,who_we_are,our_approach,what_we_do'],
+	}),
+)
+
+if (error.value) {
+	throw createError({ statusCode: 500, statusMessage: error.value.message, fatal: true })
+}
+
+const about = aboutData.value
+
+useHead({
+	link: [
+		{
+			rel: 'preload',
+			as: 'image',
+			href: 'https://admin.rkcad.com/assets/' + about.header_image + '?key=xlarge',
+		},
+	],
 })
 
 useSeoMeta({
@@ -16,19 +34,7 @@ useSeoMeta({
 		'At Rosen Kelly Conway Architecture & Design we approach our projects seeking a comprehensive understanding of context and challenges, while creating innovative solutions.',
 	ogDescription:
 		'At Rosen Kelly Conway Architecture & Design we approach our projects seeking a comprehensive understanding of context and challenges, while creating innovative solutions.',
-	ogImage: 'https://admin.rkcad.com/assets/' + about.header_image + 'key=xlarge',
-})
-
-const isImageLoaded = ref(false)
-
-onMounted(() => {
-	const image = new Image()
-
-	image.src = 'https://admin.rkcad.com/assets/' + about.header_image + 'key=xlarge'
-
-	image.onload = () => {
-		isImageLoaded.value = true
-	}
+	ogImage: 'https://admin.rkcad.com/assets/' + about.header_image + '?key=xlarge',
 })
 
 const formattedTitle = computed(() => {
@@ -36,10 +42,7 @@ const formattedTitle = computed(() => {
 })
 </script>
 <template>
-	<div
-		v-if="isImageLoaded"
-		class="relative w-full min-h-screen flex flex-wrap flex-col justify-center items-center about"
-	>
+	<div class="relative w-full min-h-screen flex flex-wrap flex-col justify-center items-center about">
 		<div
 			class="bg-cover bg-center page__header"
 			:style="'background-image: url(https://admin.rkcad.com/assets/' + about.header_image + '?key=xlarge)'"
@@ -103,7 +106,6 @@ const formattedTitle = computed(() => {
 			</div>
 		</div>
 	</div>
-	<LayoutLoader v-else />
 </template>
 
 <style>

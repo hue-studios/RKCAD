@@ -6,18 +6,30 @@ definePageMeta({
 const { params } = useRoute()
 const { readItems } = useDirectusItems()
 
-const data = await readItems('articles', {
-	filter: {
-		url: {
-			_eq: params.url,
+const { data, error } = await useAsyncData('press-article-' + params.url, () =>
+	readItems('articles', {
+		filter: {
+			url: {
+				_eq: params.url,
+			},
 		},
-	},
-	fields: [
-		'category,title,description,link,url,project.title,project.url,images.directus_files_id.id,images.directus_files_id.description,images.directus_files_id.tags',
-	],
-})
+		fields: [
+			'category,title,description,link,url,project.title,project.url,images.directus_files_id.id,images.directus_files_id.description,images.directus_files_id.tags',
+		],
+	}).then((items) => items?.[0] ?? null),
+)
 
-const article = ref(data[0])
+if (error.value) {
+	throw createError({ statusCode: 500, statusMessage: error.value.message, fatal: true })
+}
+
+if (!data.value) {
+	throw createError({ statusCode: 404, statusMessage: 'Page Not Found', fatal: true })
+}
+
+const article = computed(() => data.value)
+// Normalise CRLF: the HTML parser turns \r\n into \n, which would otherwise cause a hydration text mismatch
+const articleDescription = computed(() => (article.value.description || '').replace(/\r\n?/g, '\n').trim())
 const category = ref('')
 const title = ref('')
 const description = ref('')
@@ -37,8 +49,22 @@ if (article.value.images.length) {
 	pageImage.value = 'https://rkcad.com/images/rkcad-logo.png'
 }
 
+// Preload the first slide exactly as UtilitiesSlideshowThumbs renders it
+const heroImageId = article.value.images[0]?.directus_files_id.id
+const heroUrl = (key) => 'https://admin.rkcad.com/assets/' + heroImageId + '?key=' + key
+
 useHead({
 	titleTemplate: title.value,
+	link: heroImageId
+		? [
+				{
+					rel: 'preload',
+					as: 'image',
+					href: heroUrl('large'),
+					imagesrcset: heroUrl('small') + ' 400w, ' + heroUrl('medium') + ' 1024w, ' + heroUrl('large') + ' 1920w',
+				},
+			]
+		: [],
 	meta: [
 		{
 			hid: 'description',
@@ -67,56 +93,51 @@ useHead({
 		},
 	],
 })
-
-const isImageLoaded = ref(false)
-
-onMounted(() => {
-	if (article.value.images.length > 0) {
-		const image = new Image()
-
-		image.src = 'https://admin.rkcad.com/assets/' + article.value.images[0].directus_files_id.id + 'key=xlarge'
-
-		image.onload = () => {
-			isImageLoaded.value = true
-		}
-	} else {
-		isImageLoaded.value = true
-	}
-})
 </script>
 <template>
 	<div
-		v-if="isImageLoaded"
 		class="relative w-full flex items-center justify-center flex-col min-h-screen mx-auto article"
+		:class="{ 'article--described': articleDescription }"
+		:data-description="articleDescription || undefined"
 	>
-		<div class="w-full relative article__slideshow">
-			<UtilitiesSlideshowThumbs
-				v-if="article.images.length"
-				:slides="article.images"
-				:title="'RKC ' + article.category + ': ' + article.title"
-			/>
-		</div>
-		<div
-			class="w-full flex items-start flex-col justify-between uppercase tracking-wide mt-20 max-w-7xl article__header mx-w-7xl mt-10 lg:mt-14"
-		>
-			<h1 class="relative">
-				{{ article.title }}
-				<span class="hidden">
-					<span>{{ article.category }}</span>
-					Article for Rosen Kelly Conway
-				</span>
-			</h1>
-			<a v-if="article.link" :href="article.link" target="_blank">
-				View Article
-				<Icon name="ArrowRight" class="ml-1 arrow-right-icon" />
-			</a>
-			<nuxt-link v-if="article.project" :to="'/interior-design-architecture-portfolio/' + article.project.url">
-				View Project
-				<Icon name="ArrowRight" class="ml-1 arrow-right-icon" />
-			</nuxt-link>
+		<div class="w-full flex items-center flex-col article__inner">
+			<div class="w-full relative article__slideshow">
+				<!-- swiper-container is a web component Vue does not SSR; render it on the client only (height is fixed by .article__slideshow) -->
+				<ClientOnly>
+					<UtilitiesSlideshowThumbs
+						v-if="article.images.length"
+						:slides="article.images"
+						:title="'RKC ' + article.category + ': ' + article.title"
+					/>
+				</ClientOnly>
+			</div>
+			<div
+				class="w-full flex items-start flex-col justify-between uppercase tracking-wide mt-20 max-w-7xl article__header mx-w-7xl mt-10 lg:mt-14"
+			>
+				<h1 class="relative">
+					{{ article.title }}
+					<span class="hidden">
+						<span>{{ article.category }}</span>
+						Article for Rosen Kelly Conway
+					</span>
+				</h1>
+				<p
+					v-if="articleDescription"
+					class="w-full normal-case text-sm leading-8 whitespace-pre-line mb-4 article__description"
+				>
+					{{ articleDescription }}
+				</p>
+				<a v-if="article.link" :href="article.link" target="_blank">
+					View Article
+					<Icon name="ArrowRight" class="ml-1 arrow-right-icon" />
+				</a>
+				<nuxt-link v-if="article.project" :to="'/interior-design-architecture-portfolio/' + article.project.url">
+					View Project
+					<Icon name="ArrowRight" class="ml-1 arrow-right-icon" />
+				</nuxt-link>
+			</div>
 		</div>
 	</div>
-	<LayoutLoader v-else />
 </template>
 
 <style>
@@ -129,6 +150,36 @@ onMounted(() => {
 	@media (min-width: theme('screens.sm')) {
 		padding-left: 35px;
 		padding-right: 35px;
+	}
+
+	/*
+	 * .article centres its content in min-h-screen. A description would eat into that free space and lift the
+	 * slideshow, so on described articles the page becomes a one-cell grid: the content (.article__inner) is centred
+	 * over an invisible sizer that is 100vh plus the description's exact height (same text, width and type as
+	 * p.article__description, read from data-description). The free space above the slideshow is therefore the
+	 * same as on an article without a description.
+	 */
+	&--described {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+
+		&::before {
+			content: attr(data-description);
+			grid-area: 1 / 1;
+			visibility: hidden;
+			pointer-events: none;
+			padding-top: 100vh;
+			margin-bottom: 1rem; /* p.article__description mb-4 */
+			white-space: pre-line;
+			font-size: 14px;
+			line-height: 2rem; /* leading-8 */
+			letter-spacing: 0.1rem; /* tracking-wide (.1em) as computed on .article__header's 1rem text */
+		}
+
+		.article__inner {
+			grid-area: 1 / 1;
+			align-self: center;
+		}
 	}
 
 	&__slideshow {
@@ -160,6 +211,10 @@ onMounted(() => {
 			letter-spacing: 0.1em;
 			line-height: 1em;
 			@apply mb-4;
+		}
+
+		p.article__description {
+			font-size: 14px;
 		}
 
 		a {

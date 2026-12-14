@@ -5,9 +5,27 @@ definePageMeta({
 
 const { readItem } = useDirectusItems()
 
-const team = await readItem('team', 1, {
-	fields: [
-		'header_image,title,people.sort,people.name,people.title,people.bio,people.image,people.education,people.status,people.email,people.quote,positions.title,positions.status,positions.description',
+const { data: teamData, error } = await useAsyncData('team', () =>
+	readItem('team', 1, {
+		fields: [
+			'header_image,title,people.sort,people.name,people.title,people.bio,people.image,people.education,people.status,people.email,people.quote,positions.title,positions.status,positions.description',
+		],
+	}),
+)
+
+if (error.value) {
+	throw createError({ statusCode: 500, statusMessage: error.value.message, fatal: true })
+}
+
+const team = teamData.value
+
+useHead({
+	link: [
+		{
+			rel: 'preload',
+			as: 'image',
+			href: 'https://admin.rkcad.com/assets/' + team.header_image + '?key=xlarge',
+		},
 	],
 })
 
@@ -18,19 +36,7 @@ useSeoMeta({
 		'At RKC we seek to work with the most talented, visionary designers from different generations, backgrounds, and points of views. This creates a dynamic, yet relaxed forward-thinking culture.',
 	ogDescription:
 		'At RKC we seek to work with the most talented, visionary designers from different generations, backgrounds, and points of views. This creates a dynamic, yet relaxed forward-thinking culture.',
-	ogImage: 'https://admin.rkcad.com/assets/' + team.header_image + 'key=xlarge',
-})
-
-const isImageLoaded = ref(false)
-
-onMounted(() => {
-	const image = new Image()
-
-	image.src = 'https://admin.rkcad.com/assets/' + team.header_image + '?key=xlarge'
-
-	image.onload = () => {
-		isImageLoaded.value = true
-	}
+	ogImage: 'https://admin.rkcad.com/assets/' + team.header_image + '?key=xlarge',
 })
 
 const formattedTitle = computed(() => {
@@ -49,10 +55,7 @@ function showApplication() {
 }
 </script>
 <template>
-	<div
-		v-if="isImageLoaded"
-		class="relative w-full min-h-screen flex flex-wrap flex-col justify-center items-center team"
-	>
+	<div class="relative w-full min-h-screen flex flex-wrap flex-col justify-center items-center team">
 		<div
 			class="bg-center bg-cover page__header"
 			:style="'background-image: url(https://admin.rkcad.com/assets/' + team.header_image + '?key=xlarge)'"
@@ -92,7 +95,6 @@ function showApplication() {
 			</div>
 		</div>
 	</div>
-	<LayoutLoader v-else />
 </template>
 
 <style scoped>

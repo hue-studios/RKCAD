@@ -13,42 +13,47 @@ const { readItem } = useDirectusItems()
 const modules = [Parallax, Autoplay, EffectFade]
 const pageStore = usePageStore()
 const imageUrl = 'https://admin.rkcad.com/assets/'
-const isImageLoaded = ref(false)
-const showIntroAnimation = ref(true)
+// First visit plays the intro animation; internal navigation (pageStore.internal) skips it
+const showIntroAnimation = ref(!pageStore.internal)
 
-const home = await readItem('home', 1, {
-	fields: [
-		'featured_images.directus_files_id,about_intro,team_intro,team_image,featured_profile.*,featured_project.title,featured_project.intro,featured_project.url,featured_project.category,featured_project.images.directus_files_id,featured_profile.featured_projects.project.title,featured_profile.featured_projects.project.url,featured_profile.featured_projects.image,featured_projects.title,featured_projects.category,featured_projects.location,featured_projects.style,featured_projects.url,featured_projects.images.directus_files_id.id,featured_projects.sort,featured_projects.status',
-	],
-})
+const { data: homeData, error } = await useAsyncData('home', () =>
+	readItem('home', 1, {
+		fields: [
+			'featured_images.directus_files_id,about_intro,team_intro,team_image,featured_profile.*,featured_project.title,featured_project.intro,featured_project.url,featured_project.category,featured_project.images.directus_files_id,featured_profile.featured_projects.project.title,featured_profile.featured_projects.project.url,featured_profile.featured_projects.image,featured_projects.title,featured_projects.category,featured_projects.location,featured_projects.style,featured_projects.url,featured_projects.images.directus_files_id.id,featured_projects.sort,featured_projects.status',
+		],
+	}),
+)
+
+if (error.value) {
+	throw createError({ statusCode: 500, statusMessage: error.value.message, fatal: true })
+}
+
+const home = homeData.value
 
 const hideIntroAnimation = () => {
 	showIntroAnimation.value = false
 	pageStore.setInternal(true)
 }
 
+const heroImage = home.featured_images.length ? imageUrl + home.featured_images[0].directus_files_id : ''
+
+useHead({
+	link: heroImage ? [{ rel: 'preload', as: 'image', href: heroImage + '?key=large' }] : [],
+})
+
 useSeoMeta({
-	ogImage: 'https://admin.rkcad.com/assets/' + home.featured_images[0].directus_files_id + 'key=xlarge',
+	ogImage: heroImage ? heroImage + '?key=xlarge' : undefined,
 })
 
 onMounted(() => {
-	const image = new Image()
+	if (!showIntroAnimation.value) return
 
-	if (home.featured_images.length > 0) {
-		image.src = 'https://admin.rkcad.com/assets/' + home.featured_images[0].directus_files_id + 'key=xlarge'
+	// The intro CSS animation starts at first paint of the server-rendered HTML, which is
+	// before hydration, so hide it 6s after the animation actually started.
+	const introAnimation = document.getElementById('intro-animation')?.getAnimations?.()[0]
+	const elapsed = Number(introAnimation?.currentTime) || 0
 
-		image.onload = () => {
-			isImageLoaded.value = true
-
-			if (!pageStore.internal) {
-				setTimeout(hideIntroAnimation, 6000)
-			} else {
-				showIntroAnimation.value = false
-			}
-		}
-	} else {
-		isImageLoaded.value = true
-	}
+	setTimeout(hideIntroAnimation, Math.max(0, 6000 - elapsed))
 })
 
 const work = [...home.featured_projects]
@@ -76,47 +81,38 @@ const interior = computed(() => {
 <template>
 	<div class="relative w-full min-h-screen flex items-center justify-center flex-col home">
 		<div class="w-full page__header-placeholder">
-			<transition name="fade" mode="out-in">
-				<div v-if="isImageLoaded" class="w-full page__header-placeholder">
-					<transition name="fade" mode="out-in">
-						<div
-							v-if="showIntroAnimation && isImageLoaded"
-							id="animation"
-							class="w-full flex items-center justify-center flex-col"
+			<div class="w-full page__header-placeholder">
+				<transition name="fade" mode="out-in">
+					<div v-if="showIntroAnimation" id="animation" class="w-full flex items-center justify-center flex-col">
+						<IntroAnimation />
+					</div>
+					<div v-else class="flex items-center justify-center flex-col page__header">
+						<swiper
+							:speed="2000"
+							:effect="'fade'"
+							:loop="true"
+							:parallax="true"
+							:modules="modules"
+							:autoplay="true"
+							class="h-full flex items-center justify-center flex-col slideshowSwiperHome"
 						>
-							<IntroAnimation />
-						</div>
-						<div v-else class="flex items-center justify-center flex-col page__header">
-							<swiper
-								:speed="2000"
-								:effect="'fade'"
-								:loop="true"
-								:parallax="true"
-								:modules="modules"
-								:autoplay="true"
-								class="h-full flex items-center justify-center flex-col slideshowSwiperHome"
+							<swiper-slide
+								v-for="(slide, index) in home.featured_images"
+								:key="index"
+								class="w-full flex items-center justify-center"
 							>
-								<swiper-slide
-									v-for="(slide, index) in home.featured_images"
-									:key="index"
-									class="w-full flex items-center justify-center"
-								>
-									<div class="relative w-full h-full flex items-center justify-center">
-										<div
-											class="w-full h-full bg-cover bg-center bg-no-repeat lg:bg-fixed"
-											:style="'background-image: url(' + imageUrl + slide.directus_files_id + '?key=large)'"
-										></div>
-									</div>
-								</swiper-slide>
-							</swiper>
-							<LayoutRkc id="rkc-bg-icon-2" class="rkc-bg-icon" />
-						</div>
-					</transition>
-				</div>
-				<div v-else>
-					<LayoutLoader />
-				</div>
-			</transition>
+								<div class="relative w-full h-full flex items-center justify-center">
+									<div
+										class="w-full h-full bg-cover bg-center bg-no-repeat lg:bg-fixed"
+										:style="'background-image: url(' + imageUrl + slide.directus_files_id + '?key=large)'"
+									></div>
+								</div>
+							</swiper-slide>
+						</swiper>
+						<LayoutRkc id="rkc-bg-icon-2" class="rkc-bg-icon" />
+					</div>
+				</transition>
+			</div>
 		</div>
 		<div class="flex flex-wrap flex-row items-center justify-center w-full page__body">
 			<div class="w-full flex items-center justify-between flex-col lg:flex-row relative page__body-header">
@@ -143,7 +139,13 @@ const interior = computed(() => {
 				</h3>
 			</div>
 			<div class="w-full">
-				<UtilitiesSlideshowGrid :slides="architecture" />
+				<!-- swiper-container is a web component Vue does not SSR; the placeholder holds its exact height until it mounts -->
+				<ClientOnly>
+					<UtilitiesSlideshowGrid :slides="architecture" />
+					<template #fallback>
+						<div class="w-full relative slideshow-placeholder--grid"></div>
+					</template>
+				</ClientOnly>
 				<LayoutLinkBtn class="mt-8" link="/interior-design-architecture-portfolio/">
 					More Architectural Work
 				</LayoutLinkBtn>
@@ -157,7 +159,13 @@ const interior = computed(() => {
 				</h3>
 			</div>
 			<div v-if="interior.length" class="w-full">
-				<UtilitiesSlideshowGrid :slides="interior" />
+				<!-- swiper-container is a web component Vue does not SSR; the placeholder holds its exact height until it mounts -->
+				<ClientOnly>
+					<UtilitiesSlideshowGrid :slides="interior" />
+					<template #fallback>
+						<div class="w-full relative slideshow-placeholder--grid"></div>
+					</template>
+				</ClientOnly>
 				<LayoutLinkBtn class="mt-8" link="/interior-design-architecture-portfolio/">
 					More Interior Design Work
 				</LayoutLinkBtn>
@@ -398,6 +406,19 @@ const interior = computed(() => {
 	p:last-of-type {
 		font-size: 7px;
 		@apply italic text-right;
+	}
+}
+
+/* Same height UtilitiesSlideshowGrid renders at (.slideshowSwiperGrid), held until it mounts on the client */
+.slideshow-placeholder--grid {
+	height: 350px;
+
+	@media (min-width: theme('screens.md')) {
+		height: 650px;
+	}
+
+	@media (min-width: theme('screens.xl')) {
+		height: 740px;
 	}
 }
 
