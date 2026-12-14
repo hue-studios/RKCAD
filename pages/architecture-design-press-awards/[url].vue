@@ -1,4 +1,6 @@
 <script setup>
+import { presetSrcset, gallerySizes } from '~~/utils/images'
+
 definePageMeta({
 	middleware: ['page'],
 })
@@ -14,7 +16,7 @@ const { data, error } = await useAsyncData('press-article-' + params.url, () =>
 			},
 		},
 		fields: [
-			'category,title,description,link,url,project.title,project.url,images.directus_files_id.id,images.directus_files_id.description,images.directus_files_id.tags',
+			'category,title,description,link,url,project.title,project.url,images.directus_files_id.id,images.directus_files_id.width,images.directus_files_id.height,images.directus_files_id.description,images.directus_files_id.tags',
 		],
 	}).then((items) => items?.[0] ?? null),
 )
@@ -50,7 +52,8 @@ if (article.value.images.length) {
 }
 
 // Preload the first slide exactly as UtilitiesSlideshowThumbs renders it
-const heroImageId = article.value.images[0]?.directus_files_id.id
+const heroFile = article.value.images[0]?.directus_files_id
+const heroImageId = heroFile?.id
 const heroUrl = (key) => 'https://admin.rkcad.com/assets/' + heroImageId + '?key=' + key
 
 useHead({
@@ -60,8 +63,10 @@ useHead({
 				{
 					rel: 'preload',
 					as: 'image',
-					href: heroUrl('large'),
-					imagesrcset: heroUrl('small') + ' 400w, ' + heroUrl('medium') + ' 1024w, ' + heroUrl('large') + ' 1920w',
+					href: heroUrl('medium'),
+					imagesrcset: presetSrcset(heroFile),
+					imagesizes: gallerySizes,
+					fetchpriority: 'high',
 				},
 			]
 		: [],

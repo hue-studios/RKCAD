@@ -3,14 +3,11 @@ definePageMeta({
 	middleware: ['page'],
 })
 
-import { Swiper, SwiperSlide } from 'swiper/vue'
-import { Autoplay, Parallax, EffectFade } from 'swiper/modules'
-import 'swiper/css'
-import 'swiper/css/effect-fade'
 import { usePageStore } from '~~/store/PageStore'
+import { assetUrl, presetSrcset } from '~~/utils/images'
+import { swiperHero } from '~~/utils/swiper'
 
 const { readItem } = useDirectusItems()
-const modules = [Parallax, Autoplay, EffectFade]
 const pageStore = usePageStore()
 const imageUrl = 'https://admin.rkcad.com/assets/'
 // First visit plays the intro animation; internal navigation (pageStore.internal) skips it
@@ -19,7 +16,7 @@ const showIntroAnimation = ref(!pageStore.internal)
 const { data: homeData, error } = await useAsyncData('home', () =>
 	readItem('home', 1, {
 		fields: [
-			'featured_images.directus_files_id,about_intro,team_intro,team_image,featured_profile.*,featured_project.title,featured_project.intro,featured_project.url,featured_project.category,featured_project.images.directus_files_id,featured_profile.featured_projects.project.title,featured_profile.featured_projects.project.url,featured_profile.featured_projects.image,featured_projects.title,featured_projects.category,featured_projects.location,featured_projects.style,featured_projects.url,featured_projects.images.directus_files_id.id,featured_projects.sort,featured_projects.status',
+			'featured_images.directus_files_id,about_intro,team_intro,team_image.id,team_image.width,team_image.height,featured_profile.*,featured_project.title,featured_project.intro,featured_project.url,featured_project.category,featured_project.images.directus_files_id.id,featured_project.images.directus_files_id.width,featured_project.images.directus_files_id.height,featured_profile.featured_projects.project.title,featured_profile.featured_projects.project.url,featured_profile.featured_projects.image,featured_projects.title,featured_projects.category,featured_projects.location,featured_projects.style,featured_projects.url,featured_projects.images.directus_files_id.id,featured_projects.sort,featured_projects.status',
 		],
 	}),
 )
@@ -56,6 +53,21 @@ onMounted(() => {
 	setTimeout(hideIntroAnimation, Math.max(0, 6000 - elapsed))
 })
 
+// Hero slides keep their fixed (parallax) background, but each slide only gets its image when it is
+// next in line: the first two at once, then one ahead of the autoplay (which shows each slide for 5s).
+const heroLoaded = ref(1)
+function onHeroSlideChange(event) {
+	const swiper = event.detail?.[0]
+
+	if (swiper) heroLoaded.value = Math.max(heroLoaded.value, swiper.realIndex + 1)
+}
+
+// Rendered width of the team / project spotlight images: full content width, half from `md`
+// (page__body: 15px / 35px padding, max-w-7xl)
+const halfSizes =
+	'(min-width: 1280px) 605px, (min-width: 768px) calc(50vw - 35px), (min-width: 640px) calc(100vw - 70px), calc(100vw - 30px)'
+const featuredProjectImage = home.featured_project?.images[0]?.directus_files_id
+
 const work = [...home.featured_projects]
 
 const architecture = computed(() => {
@@ -87,14 +99,16 @@ const interior = computed(() => {
 						<IntroAnimation />
 					</div>
 					<div v-else class="flex items-center justify-center flex-col page__header">
-						<swiper
+						<swiper-container
+							:modules="swiperHero.modules"
+							:injectStyles="swiperHero.styles"
 							:speed="2000"
-							:effect="'fade'"
+							effect="fade"
 							:loop="true"
 							:parallax="true"
-							:modules="modules"
 							:autoplay="true"
 							class="h-full flex items-center justify-center flex-col slideshowSwiperHome"
+							@swiperslidechange="onHeroSlideChange"
 						>
 							<swiper-slide
 								v-for="(slide, index) in home.featured_images"
@@ -104,11 +118,15 @@ const interior = computed(() => {
 								<div class="relative w-full h-full flex items-center justify-center">
 									<div
 										class="w-full h-full bg-cover bg-center bg-no-repeat lg:bg-fixed"
-										:style="'background-image: url(' + imageUrl + slide.directus_files_id + '?key=large)'"
+										:style="
+											index <= heroLoaded
+												? 'background-image: url(' + assetUrl(slide.directus_files_id, 'large') + ')'
+												: undefined
+										"
 									></div>
 								</div>
 							</swiper-slide>
-						</swiper>
+						</swiper-container>
 						<LayoutRkc id="rkc-bg-icon-2" class="rkc-bg-icon" />
 					</div>
 				</transition>
@@ -189,18 +207,13 @@ const interior = computed(() => {
 						v-if="home.team_image"
 						alt="RKC Team"
 						class="w-full md:w-1/2 h-auto mt-4 mb-8 shadow-xl"
-						:srcset="
-							imageUrl +
-							home.team_image +
-							'?key=small 400w, ' +
-							imageUrl +
-							home.team_image +
-							'?key=medium 1024w, ' +
-							imageUrl +
-							home.team_image +
-							'?key=large 1920w'
-						"
-						:src="imageUrl + home.team_image + '?key=large'"
+						:srcset="presetSrcset(home.team_image)"
+						:sizes="halfSizes"
+						:src="assetUrl(home.team_image.id, 'medium')"
+						:width="home.team_image.width || undefined"
+						:height="home.team_image.height || undefined"
+						loading="lazy"
+						decoding="async"
 					/>
 
 					<div class="w-full flex items-start flex-col mt-12 xl:-mt-2 2xl:-mt-10">
@@ -222,7 +235,7 @@ const interior = computed(() => {
 								}"
 							>
 								<img
-									:src="'https://admin.rkcad.com/assets/' + home.featured_profile.image + '?key=small'"
+									:src="assetUrl(home.featured_profile.image, 'small')"
 									alt="RKC Team"
 									class="profile-pic shadow-xl"
 								/>
@@ -264,21 +277,16 @@ const interior = computed(() => {
 						</div>
 
 						<img
-							v-if="home.featured_project.images.length"
+							v-if="featuredProjectImage"
 							:alt="removeFirst(home.featured_project.title) + ' by RKC'"
 							class="w-full md:w-1/2 h-auto mt-8 md:mt-4 mb-8 shadow-xl"
-							:srcset="
-								imageUrl +
-								home.featured_project.images[0].directus_files_id +
-								'?key=small 400w, ' +
-								imageUrl +
-								home.featured_project.images[0].directus_files_id +
-								'?key=medium 1024w, ' +
-								imageUrl +
-								home.featured_project.images[0].directus_files_id +
-								'?key=large 1920w'
-							"
-							:src="imageUrl + home.featured_project.images[0].directus_files_id + '?key=large'"
+							:srcset="presetSrcset(featuredProjectImage)"
+							:sizes="halfSizes"
+							:src="assetUrl(featuredProjectImage.id, 'medium')"
+							:width="featuredProjectImage.width || undefined"
+							:height="featuredProjectImage.height || undefined"
+							loading="lazy"
+							decoding="async"
 						/>
 					</div>
 				</div>

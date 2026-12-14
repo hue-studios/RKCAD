@@ -1,7 +1,6 @@
 <script setup>
-import { register } from 'swiper/element/bundle'
-
-register()
+import { assetUrl, presetSrcset, gallerySizes } from '~~/utils/images'
+import { swiperGallery, swiperThumbs } from '~~/utils/swiper'
 
 const props = defineProps({
 	title: {
@@ -22,7 +21,35 @@ const images = computed(() => {
 	})
 })
 
-const imageUrl = 'https://admin.rkcad.com/assets/'
+const thumbs = ref(null)
+const { prime: primeThumbs } = useSliderImages(thumbs, thumbs)
+
+// Main slides: only the active one and its neighbours get a source. The creative effect parks every other
+// slide at the neighbour positions, just off-screen, where browsers' lazy loading would fetch them all.
+const nearSlides = ref(new Set())
+// (also called when a thumbnail is hovered / touched, so a jump to it starts loading before the click)
+function loadAround(index) {
+	const n = images.value.length
+	if ([index - 1, index, index + 1].every((i) => nearSlides.value.has((i + n) % n))) return
+	const next = new Set(nearSlides.value)
+	for (const i of [index - 1, index, index + 1]) next.add((i + n) % n)
+	nearSlides.value = next
+}
+loadAround(0)
+function onGallerySlideChange(event) {
+	const swiper = event.detail?.[0]
+	if (swiper) loadAround(swiper.realIndex)
+	primeThumbs()
+}
+
+// The lightbox is only needed once an image is clicked: load its code then, warming it up on first hover/touch.
+const loadLightbox = () => import('~/components/Utilities/ImageLightbox.vue')
+let lightboxWarm = false
+function warmLightbox() {
+	if (lightboxWarm) return
+	lightboxWarm = true
+	loadLightbox()
+}
 
 const lightboxOpen = ref(false)
 const lightboxStartIndex = ref(0)
@@ -46,7 +73,10 @@ function closeLightbox() {
 			--swiper-pagination-bullet-border-radius: 3px;
 			--swiper-pagination-bottom: 4px;
 		"
+		:modules="swiperGallery.modules"
+		:injectStyles="swiperGallery.styles"
 		class="z-50 gallerySwiper"
+		@swiperslidechange="onGallerySlideChange"
 		thumbs-swiper=".thumbSwiper"
 		:loop="true"
 		space-between="10"
@@ -68,28 +98,25 @@ function closeLightbox() {
 			},
 		}"
 	>
-		<swiper-slide v-for="(slide, index) in images" :key="index" class="swiper-slide">
-			<NuxtImg
+		<swiper-slide
+			v-for="(slide, index) in images"
+			:key="index"
+			class="swiper-slide"
+			@pointerenter.once="warmLightbox"
+			@touchstart.once.passive="warmLightbox"
+		>
+			<!-- The first slide is the page's LCP image (preloaded with the same srcset/sizes by the page) -->
+			<img
 				v-if="slide.directus_files_id.id"
-				format="webp"
-				loading="lazy"
-				:width="1920"
-				:height="1080"
+				:src="nearSlides.has(index) ? assetUrl(slide.directus_files_id.id, 'medium') : undefined"
+				:srcset="nearSlides.has(index) ? presetSrcset(slide.directus_files_id) : undefined"
+				:sizes="gallerySizes"
+				:width="slide.directus_files_id.width || undefined"
+				:height="slide.directus_files_id.height || undefined"
+				:fetchpriority="index === 0 ? 'high' : undefined"
+				decoding="async"
 				:title="'RKC Project: ' + title + ' Image ' + (index + 1)"
-				:srcset="
-					imageUrl +
-					slide.directus_files_id.id +
-					'?key=small 400w, ' +
-					imageUrl +
-					slide.directus_files_id.id +
-					'?key=medium 1024w, ' +
-					imageUrl +
-					slide.directus_files_id.id +
-					'?key=large 1920w'
-				"
-				:placeholder="[1920, 1080]"
-				:src="imageUrl + slide.directus_files_id.id + '?key=large'"
-				:alt="title + ' Image ' + (index + 1)"
+				:alt="nearSlides.has(index) ? title + ' Image ' + (index + 1) : ''"
 				class="shadow-lg main-image"
 				@click="openLightbox(index)"
 			/>
@@ -97,6 +124,9 @@ function closeLightbox() {
 	</swiper-container>
 
 	<swiper-container
+		ref="thumbs"
+		:modules="swiperThumbs.modules"
+		:injectStyles="swiperThumbs.styles"
 		class="thumbSwiper"
 		:loop="false"
 		slides-per-view="auto"
@@ -113,27 +143,18 @@ function closeLightbox() {
 			v-for="(slide, index) in images"
 			:key="index"
 			class="w-auto flex items-center justify-center swiper-slide"
+			@pointerenter="loadAround(index)"
+			@touchstart.passive="loadAround(index)"
 		>
-			<NuxtImg
+			<!-- Real width/height give the thumb its final aspect ratio before it loads (it used to start 100x100) -->
+			<img
 				v-if="slide.directus_files_id.id"
-				format="webp"
+				:src="assetUrl(slide.directus_files_id.id, 'small')"
+				:width="slide.directus_files_id.width || 100"
+				:height="slide.directus_files_id.height || 100"
 				loading="lazy"
-				width="100"
-				height="100"
+				decoding="async"
 				:title="title + ' - Rosen Kelly Conway Project'"
-				:srcset="
-					imageUrl +
-					slide.directus_files_id.id +
-					'?key=small 400w, ' +
-					imageUrl +
-					slide.directus_files_id.id +
-					'?key=small 1024w, ' +
-					imageUrl +
-					slide.directus_files_id.id +
-					'?key=small 1920w'
-				"
-				:placeholder="[100, 100]"
-				:src="imageUrl + slide.directus_files_id.id + '?key=small'"
 				:alt="title + ' Image ' + (index + 1)"
 			/>
 		</swiper-slide>
@@ -152,7 +173,7 @@ function closeLightbox() {
 		<Icon name="ArrowRight" class="ml-2 arrow-right-icon" />
 	</div>
 
-	<UtilitiesImageLightbox
+	<LazyUtilitiesImageLightbox
 		v-if="lightboxOpen"
 		:images="images"
 		:start-index="lightboxStartIndex"
