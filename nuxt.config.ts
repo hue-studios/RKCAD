@@ -7,6 +7,25 @@ export default defineNuxtConfig({
 		},
 		head: {
 			link: [
+				// Self-hosted Helvetica Neue faces rendered above the fold on every page.
+				// (Ult Lt is only used on the home page, so it is not preloaded globally.)
+				...[
+					'aff68211-86bb-476d-882e-f7a3face144c', // HelveticaNeueW01-Thin (body / html default)
+					'5a13f7d1-b615-418e-bc3a-525001b9a671', // HelveticaNeueW01-45Ligh (font-bold)
+				].map((id) => ({
+					rel: 'preload',
+					as: 'font',
+					type: 'font/woff2',
+					href: `/fonts/${id}.woff2`,
+					crossorigin: 'anonymous',
+				})),
+				// Monotype (fonts.com) licence pageview beacon. Returns an empty stylesheet;
+				// media="print" keeps it off the critical render path while still requesting it.
+				{
+					rel: 'stylesheet',
+					href: 'https://fast.fonts.net/t/1.css?apiType=css&projectid=fc18d970-c0d6-4bd4-b982-93d12102f11f',
+					media: 'print',
+				},
 				{
 					rel: 'preconnect',
 					href: 'https://admin.rkcad.com',
@@ -97,16 +116,34 @@ export default defineNuxtConfig({
 		},
 	},
 
-	css: ['~/assets/css/main.css'],
+	// Order matters and reproduces the previous cascade exactly:
+	// custom CSS, then Tailwind (emitted once), then the former @nuxt/ui base styles.
+	css: ['~/assets/css/main.css', '~/assets/css/tailwind.css', '~/assets/css/ui-base.css'],
+
+	tailwindcss: {
+		// tailwind.css is listed in `css` above; don't let the module inject it a second time.
+		cssPath: false,
+	},
+
+	colorMode: {
+		// Previously configured by @nuxt/ui: adds `dark`/`light` to <html> from the OS preference.
+		classSuffix: '',
+	},
+
+	routeRules: {
+		// Page HTML: cached at Vercel's edge (ISR), regenerated in the background at most every 10 min.
+		'/**': { isr: 600 },
+		// Self-hosted font files never change (content-addressed names).
+		'/fonts/**': { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
+	},
 
 	imports: {
 		dirs: ['stores'],
 	},
 
 	modules: [
-		'@nuxt/devtools',
 		'@nuxt/image',
-		'@nuxt/ui',
+		'@nuxtjs/color-mode',
 		'@vueuse/nuxt',
 		'@nuxtjs/plausible',
 		'@nuxtjs/tailwindcss',
@@ -134,8 +171,9 @@ export default defineNuxtConfig({
 		'nuxt-icon',
 	],
 
+	// Nuxt DevTools only ever run in `nuxt dev`; never part of a production build.
 	devtools: {
-		enabled: true,
+		enabled: process.env.NODE_ENV !== 'production',
 		vscode: {},
 	},
 
@@ -166,10 +204,6 @@ export default defineNuxtConfig({
 			tailwindcss: {},
 			autoprefixer: {},
 		},
-	},
-
-	ui: {
-		icons: ['heroicons'],
 	},
 
 	image: {

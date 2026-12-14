@@ -1,65 +1,35 @@
-@import url('https://fast.fonts.net/t/1.css?apiType=css&projectid=fc18d970-c0d6-4bd4-b982-93d12102f11f');
+/*
+ * Monotype/fonts.com licence tracking beacon (was a render-blocking
+ * `@import url('https://fast.fonts.net/t/1.css?...')` here) is now requested
+ * non-blocking from nuxt.config.ts (app.head.link, media="print" swap).
+ * Font files live in /public/fonts so they can be preloaded at stable URLs.
+ */
 @font-face {
   font-family: 'HelveticaNeueW01-Thin';
-  src: url('../fonts/aff68211-86bb-476d-882e-f7a3face144c.woff2')
+  src: url('/fonts/aff68211-86bb-476d-882e-f7a3face144c.woff2')
       format('woff2'),
-    url('../fonts/50d35bbc-dfd4-48f1-af16-cf058f69421d.woff') format('woff');
+    url('/fonts/50d35bbc-dfd4-48f1-af16-cf058f69421d.woff') format('woff');
+  font-display: swap;
 }
 @font-face {
   font-family: 'HelveticaNeueW01-45Ligh';
-  src: url('../fonts/5a13f7d1-b615-418e-bc3a-525001b9a671.woff2')
+  src: url('/fonts/5a13f7d1-b615-418e-bc3a-525001b9a671.woff2')
       format('woff2'),
-    url('../fonts/530dee22-e3c1-4e9f-bf62-c31d510d9656.woff') format('woff');
+    url('/fonts/530dee22-e3c1-4e9f-bf62-c31d510d9656.woff') format('woff');
+  font-display: swap;
 }
 @font-face {
   font-family: 'HelveticaNeueW01-65Medi';
-  src: url('../fonts/3600b37f-2bf1-45f3-be3a-03365f16d9cb.woff2')
+  src: url('/fonts/3600b37f-2bf1-45f3-be3a-03365f16d9cb.woff2')
       format('woff2'),
-    url('../fonts/60be5c39-863e-40cb-9434-6ebafb62ab2b.woff') format('woff');
+    url('/fonts/60be5c39-863e-40cb-9434-6ebafb62ab2b.woff') format('woff');
+  font-display: swap;
 }
 
 @font-face {
   font-family: 'Helvetica Neue LT W05_25 Ult Lt';
-  src: url('../fonts/ec6281a0-c9c4-4477-a360-156acd53093f.woff2')
+  src: url('/fonts/ec6281a0-c9c4-4477-a360-156acd53093f.woff2')
       format('woff2'),
-    url('../fonts/11066b40-10f7-4123-ba58-d9cbf5e89ceb.woff') format('woff');
-}
-@font-face {
-  font-family: 'icomoon';
-  src:  url('../fonts/icomoon.eot?2rw4rt');
-  src:  url('../fonts/icomoon.eot?2rw4rt#iefix') format('embedded-opentype'),
-    url('../fonts/icomoon.ttf?2rw4rt') format('truetype'),
-    url('../fonts/icomoon.woff?2rw4rt') format('woff'),
-    url('../fonts/icomoon.svg?2rw4rt#icomoon') format('svg');
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
-
-[class^="icons-"], [class*=" icons-"] {
-  /* use !important to prevent issues with browser extensions that change fonts */
-  font-family: 'icomoon' !important;
-  speak: never;
-  font-style: normal;
-  font-weight: normal;
-  font-variant: normal;
-  text-transform: none;
-  line-height: 1;
-
-  /* Better Font Rendering =========== */
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-.icons-arrow-left-large:before {
-  content: "\e902";
-}
-.icons-arrow-right-large:before {
-  content: "\e903";
-}
-.icons-arrow-left:before {
-  content: "\e900";
-}
-.icons-arrow-right:before {
-  content: "\e901";
+    url('/fonts/11066b40-10f7-4123-ba58-d9cbf5e89ceb.woff') format('woff');
+  font-display: swap;
 }
