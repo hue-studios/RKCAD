@@ -9,11 +9,22 @@ const props = defineProps({
 const hover = ref(false)
 const router = useRouter()
 
+const listPaths = {
+	Work: '/interior-design-architecture-portfolio/',
+	Press: '/architecture-design-press-awards/',
+}
+
 function goBack() {
-	if (props.page === 'Work') {
-		router.push({ path: '/interior-design-architecture-portfolio/' })
-	} else if (props.page === 'Press') {
-		router.push({ path: '/architecture-design-press-awards/' })
+	const path = listPaths[props.page]
+	if (!path) return
+	// Came here from that list: step back through history, which returns to the spot the list was left at
+	const back = window.history.state?.back
+	const trim = (p) => p.split(/[?#]/)[0].replace(/\/+$/, '')
+
+	if (typeof back === 'string' && trim(back) === trim(path)) {
+		router.back()
+	} else {
+		router.push({ path })
 	}
 }
 </script>

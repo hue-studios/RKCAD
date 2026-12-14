@@ -11,58 +11,155 @@ html {
 a {
   transition: all 0.3s var(--curve);
 }
-.fade-enter-from {
-  opacity: 0;
-  /* transform: scale(0.98); */
-  .page__header {
-    h1 {
-      opacity: 0;
-      transform: translateY(-10px);
-    }
-  }
-  .contact__info {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  .project__slideshow {
-    opacity: 0;
-  }
+/* ---- Page transitions (plugins/page-transitions.client.ts) ----------------------------------------------
+   The outgoing and incoming pages overlap in one cross-fade (the root snapshot). Only opacity and transform
+   animate. Both opacities share one easing so they always sum to 1: no dip, no flash of the background.
+   html[data-page-motion] picks the direction: forward (into a detail page), back, next / prev project, fade. */
+:root {
+  --page-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --page-duration: 320ms;
+  --morph-duration: 420ms;
 }
 
-.fade-enter-active,
-.fade-leave-active {
-  transition: all 0.65s var(--curve);
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-old(rkc-hero):only-child,
+::view-transition-new(rkc-hero):only-child,
+::view-transition-old(site-header):only-child,
+::view-transition-new(site-header):only-child {
+  animation-duration: var(--page-duration);
+  animation-timing-function: var(--page-ease);
+  animation-fill-mode: both;
 }
-.fade-enter,
-.fade-leave-to {
+
+html[data-page-motion='fade']::view-transition-old(root),
+html[data-page-motion='fade']::view-transition-old(site-header):only-child,
+html[data-page-motion='fade']::view-transition-old(rkc-hero):only-child {
+  animation-name: page-fade-out;
+}
+html[data-page-motion='fade']::view-transition-new(root),
+html[data-page-motion='fade']::view-transition-new(site-header):only-child,
+html[data-page-motion='fade']::view-transition-new(rkc-hero):only-child {
+  animation-name: page-fade-in;
+}
+html[data-page-motion='forward']::view-transition-old(root),
+html[data-page-motion='forward']::view-transition-old(site-header):only-child,
+html[data-page-motion='forward']::view-transition-old(rkc-hero):only-child {
+  animation-name: page-forward-out;
+}
+html[data-page-motion='forward']::view-transition-new(root),
+html[data-page-motion='forward']::view-transition-new(site-header):only-child,
+html[data-page-motion='forward']::view-transition-new(rkc-hero):only-child {
+  animation-name: page-forward-in;
+}
+html[data-page-motion='back']::view-transition-old(root),
+html[data-page-motion='back']::view-transition-old(site-header):only-child,
+html[data-page-motion='back']::view-transition-old(rkc-hero):only-child {
+  animation-name: page-back-out;
+}
+html[data-page-motion='back']::view-transition-new(root),
+html[data-page-motion='back']::view-transition-new(site-header):only-child,
+html[data-page-motion='back']::view-transition-new(rkc-hero):only-child {
+  animation-name: page-back-in;
+}
+html[data-page-motion='next']::view-transition-old(root),
+html[data-page-motion='next']::view-transition-old(site-header):only-child {
+  animation-name: page-next-out;
+}
+html[data-page-motion='next']::view-transition-new(root),
+html[data-page-motion='next']::view-transition-new(site-header):only-child {
+  animation-name: page-next-in;
+}
+html[data-page-motion='prev']::view-transition-old(root),
+html[data-page-motion='prev']::view-transition-old(site-header):only-child {
+  animation-name: page-prev-out;
+}
+html[data-page-motion='prev']::view-transition-new(root),
+html[data-page-motion='prev']::view-transition-new(site-header):only-child {
+  animation-name: page-prev-in;
+}
+/* prefers-reduced-motion: a plain, short cross-fade (no movement, no morph) */
+html[data-page-motion='reduced']::view-transition-old(root),
+html[data-page-motion='reduced']::view-transition-old(site-header):only-child {
+  animation: page-fade-out 150ms ease both;
+}
+html[data-page-motion='reduced']::view-transition-new(root),
+html[data-page-motion='reduced']::view-transition-new(site-header):only-child {
+  animation: page-fade-in 150ms ease both;
+}
+
+@keyframes page-fade-out { to { opacity: 0; } }
+@keyframes page-fade-in { from { opacity: 0; } }
+@keyframes page-forward-out { to { opacity: 0; transform: translateY(-8px); } }
+@keyframes page-forward-in { from { opacity: 0; transform: translateY(16px); } }
+@keyframes page-back-out { to { opacity: 0; transform: translateY(8px); } }
+@keyframes page-back-in { from { opacity: 0; transform: translateY(-16px); } }
+@keyframes page-next-out { to { opacity: 0; transform: translateX(-16px); } }
+@keyframes page-next-in { from { opacity: 0; transform: translateX(24px); } }
+@keyframes page-prev-out { to { opacity: 0; transform: translateX(16px); } }
+@keyframes page-prev-in { from { opacity: 0; transform: translateX(-24px); } }
+
+/* Still layers: header (logo, nav button, Back buttons), background mark, loading bar, nav drawer.
+   Only the live new state is shown, so their own CSS transitions (logo colour, Back button, drawer
+   closing) keep running exactly as without a page transition. */
+::view-transition-group(site-header),
+::view-transition-group(site-bg),
+::view-transition-group(loading-bar),
+::view-transition-group(nav-drawer),
+::view-transition-new(site-header),
+::view-transition-new(site-bg),
+::view-transition-new(loading-bar),
+::view-transition-new(nav-drawer) {
+  animation: none;
+}
+::view-transition-old(site-header),
+::view-transition-old(site-bg),
+::view-transition-old(loading-bar),
+::view-transition-old(nav-drawer) {
+  display: none;
+}
+/* The header scrolls with the page: when it is on screen on one side only, it moves with that page */
+::view-transition-old(site-header):only-child {
+  display: block;
+}
+
+/* Shared element: the clicked card grows into the detail page's first gallery image (and back).
+   Both snapshots are cover-fitted to the moving box and clipped to it, so the image is cropped, never
+   stretched, and never spills outside the box. */
+::view-transition-group(rkc-hero) {
+  animation-duration: var(--morph-duration);
+  animation-timing-function: var(--page-ease);
+}
+::view-transition-old(rkc-hero),
+::view-transition-new(rkc-hero) {
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  overflow: clip;
+  animation-duration: var(--page-duration);
+  animation-timing-function: var(--page-ease);
+}
+/* The card's hover caption is not carried into the morph */
+.vt-morph-source .work__card-title,
+.vt-morph-source .article-card__title {
   opacity: 0;
-  /* transform: scale(0.98); */
-  .page__header {
-    h1 {
-      opacity: 0;
-      transform: translateY(-10px);
-    }
-  }
-  .contact__info {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  .project__slideshow {
-    opacity: 0;
-  }
+  transition: none;
 }
-/* .page-enter-from {
+
+/* Browsers without the View Transitions API: the new page fades in (Vue <Transition>, enter only:
+   Vue's <Suspense> removes the old page at the swap, so the two cannot overlap there). */
+.page-xfade-enter-active {
+  transition: opacity var(--page-duration) var(--page-ease);
+}
+.page-xfade-enter-from {
   opacity: 0;
-  transform: translateY(-10px);
 }
-.page-enter-active,
-.page-leave-active {
-  transition: all 0.2s var(--curve);
+@media (prefers-reduced-motion: reduce) {
+  .page-xfade-enter-active {
+    transition-duration: 150ms;
+    transition-timing-function: ease;
+  }
 }
-.page-enter,
-.page-leave-to {
-  opacity: 0;
-} */
 
 .list-move,
 .list-enter-active,
@@ -76,60 +173,6 @@ a {
 }
 .list-leave-active {
   position: absolute;
-}
-.page-up-enter-active,
-.page-down-enter-active,
-.page-up-leave-active,
-.page-down-leave-active {
-  position: fixed;
-  top: 65px;
-  left: 0;
-  transition: all 300ms var(--curve);
-  /* @media (min-width: theme('screens.md')) {
-      } */
-  /* @media (min-width: 1280px) {
-    left: calc(50% - 640px);
-  } */
-}
-.page-up-enter-from,
-.page-down-leave-to {
-  opacity: 0;
-  transform: translateY(6%);
-}
-.page-up-leave-to,
-.page-down-enter-from {
-  opacity: 0;
-  transform: translateY(-6%);
-}
-.page-up-enter-to,
-.page-down-enter-to {
-  opacity: 1;
-  transform: translateY(0);
-}
-.page-left-enter-active,
-.page-right-enter-active,
-.page-left-leave-active,
-.page-right-leave-active {
-  position: fixed;
-  top: 65px;
-  left: 0;
-
-  transition: all 400ms ease-out;
-  /* @media (min-width: 1280px) {
-    left: calc(50% - 640px);
-  } */
-}
-.page-left-enter-from,
-.page-right-leave-to {
-  transform: translateX(100%);
-}
-.page-left-leave-to,
-.page-right-enter-from {
-  transform: translateX(-100%);
-}
-.page-left-enter-to,
-.page-right-enter-to {
-  transform: translateX(0);
 }
 .heroicon-sw-2 path {
   stroke-width: 2 !important;

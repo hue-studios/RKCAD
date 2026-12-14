@@ -10,20 +10,8 @@ import { removeFirst } from '~~/utils/strings'
 
 const { params } = useRoute()
 
-const { readItems } = useDirectusItems()
 
-const { data, error } = await useAsyncData('project-' + params.url, () =>
-	readItems('projects', {
-		filter: {
-			url: {
-				_eq: params.url,
-			},
-		},
-		fields: [
-			'approach,location,before_after.directus_files_id,category,challenge,credits,id,images.directus_files_id.id,images.directus_files_id.width,images.directus_files_id.height,images.directus_files_id.description,images.directus_files_id.tags,intro,result,sort,style,title,url,press_and_awards.press_id.category,press_and_awards.press_id.category,press_and_awards.press_id.title,press_and_awards.press_id.description,press_and_awards.press_id.url,press_and_awards.press_id.link,press_and_awards.press_id.images.directus_files_id.id,press_and_awards.press_id.images.directus_files_id.description,press_and_awards.press_id.images.directus_files_id.tags',
-		],
-	}).then((items) => items?.[0] ?? null),
-)
+const { data, error } = await usePageData('project', params.url)
 
 if (error.value) {
 	throw createError({ statusCode: 500, statusMessage: error.value.message, fatal: true })

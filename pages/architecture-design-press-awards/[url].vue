@@ -6,20 +6,8 @@ definePageMeta({
 })
 
 const { params } = useRoute()
-const { readItems } = useDirectusItems()
 
-const { data, error } = await useAsyncData('press-article-' + params.url, () =>
-	readItems('articles', {
-		filter: {
-			url: {
-				_eq: params.url,
-			},
-		},
-		fields: [
-			'category,title,description,link,url,project.title,project.url,images.directus_files_id.id,images.directus_files_id.width,images.directus_files_id.height,images.directus_files_id.description,images.directus_files_id.tags',
-		],
-	}).then((items) => items?.[0] ?? null),
-)
+const { data, error } = await usePageData('article', params.url)
 
 if (error.value) {
 	throw createError({ statusCode: 500, statusMessage: error.value.message, fatal: true })
