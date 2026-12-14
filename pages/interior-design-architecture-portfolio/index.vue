@@ -3,27 +3,8 @@ definePageMeta({
 	middleware: ['page'],
 })
 
-const { readItem, readItems } = useDirectusItems()
 
-const { data: workData, error } = await useAsyncData('work-index', async () => {
-	const [work, projects] = await Promise.all([
-		readItem('work', 1, {
-			fields: ['header_image,title'],
-		}),
-		readItems('projects', {
-			filter: {
-				status: {
-					_eq: 'published',
-				},
-			},
-			fields: [
-				'status,title,category,style,location,images.directus_files_id.id,images.directus_files_id.title,images.directus_files_id.tags,images.directus_files_id.width,images.directus_files_id.height,url',
-			],
-		}),
-	])
-
-	return { work, projects }
-})
+const { data: workData, error } = await usePageData('work')
 
 if (error.value) {
 	throw createError({ statusCode: 500, statusMessage: error.value.message, fatal: true })

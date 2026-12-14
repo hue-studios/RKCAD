@@ -3,15 +3,8 @@ definePageMeta({
 	middleware: ['page'],
 })
 
-const { readItem } = useDirectusItems()
 
-const { data: pressData, error } = await useAsyncData('press-index', () =>
-	readItem('press', 1, {
-		fields: [
-			'header_image,title,introduction,articles.category,articles.title,articles.link,articles.description,articles.images.directus_files_id,articles.url,articles.sort,articles.status',
-		],
-	}),
-)
+const { data: pressData, error } = await usePageData('press')
 
 if (error.value) {
 	throw createError({ statusCode: 500, statusMessage: error.value.message, fatal: true })

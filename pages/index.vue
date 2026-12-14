@@ -7,19 +7,12 @@ import { usePageStore } from '~~/store/PageStore'
 import { assetUrl, presetSrcset } from '~~/utils/images'
 import { swiperHero } from '~~/utils/swiper'
 
-const { readItem } = useDirectusItems()
 const pageStore = usePageStore()
 const imageUrl = 'https://admin.rkcad.com/assets/'
 // First visit plays the intro animation; internal navigation (pageStore.internal) skips it
 const showIntroAnimation = ref(!pageStore.internal)
 
-const { data: homeData, error } = await useAsyncData('home', () =>
-	readItem('home', 1, {
-		fields: [
-			'featured_images.directus_files_id,about_intro,team_intro,team_image.id,team_image.width,team_image.height,featured_profile.*,featured_project.title,featured_project.intro,featured_project.url,featured_project.category,featured_project.images.directus_files_id.id,featured_project.images.directus_files_id.width,featured_project.images.directus_files_id.height,featured_profile.featured_projects.project.title,featured_profile.featured_projects.project.url,featured_profile.featured_projects.image,featured_projects.title,featured_projects.category,featured_projects.location,featured_projects.style,featured_projects.url,featured_projects.images.directus_files_id.id,featured_projects.sort,featured_projects.status',
-		],
-	}),
-)
+const { data: homeData, error } = await usePageData('home')
 
 if (error.value) {
 	throw createError({ statusCode: 500, statusMessage: error.value.message, fatal: true })

@@ -1,10 +1,9 @@
 export default defineNuxtConfig({
 	ssr: true,
 	app: {
-		pageTransition: {
-			name: 'page',
-			mode: 'out-in',
-		},
+		// Page-to-page motion is handled by plugins/page-transitions.client.ts (View Transitions API,
+		// with a CSS cross-fade fallback set per navigation), not by a global Vue <Transition>.
+		pageTransition: false,
 		head: {
 			link: [
 				// Self-hosted Helvetica Neue faces rendered above the fold on every page.

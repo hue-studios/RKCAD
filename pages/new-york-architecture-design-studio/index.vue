@@ -3,13 +3,8 @@ definePageMeta({
 	middleware: ['page'],
 })
 
-const { readItem } = useDirectusItems()
 
-const { data: aboutData, error } = await useAsyncData('about', () =>
-	readItem('about', 1, {
-		fields: ['header_image,title,who_we_are,our_approach,what_we_do'],
-	}),
-)
+const { data: aboutData, error } = await usePageData('about')
 
 if (error.value) {
 	throw createError({ statusCode: 500, statusMessage: error.value.message, fatal: true })
