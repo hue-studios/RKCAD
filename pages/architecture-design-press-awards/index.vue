@@ -5,13 +5,28 @@ definePageMeta({
 
 const { readItem } = useDirectusItems()
 
-const press = await readItem('press', 1, {
-	fields: [
-		'header_image,title,introduction,articles.category,articles.title,articles.link,articles.description,articles.images.directus_files_id,articles.url,articles.sort,articles.status',
-	],
-})
+const { data: pressData, error } = await useAsyncData('press-index', () =>
+	readItem('press', 1, {
+		fields: [
+			'header_image,title,introduction,articles.category,articles.title,articles.link,articles.description,articles.images.directus_files_id,articles.url,articles.sort,articles.status',
+		],
+	}),
+)
+
+if (error.value) {
+	throw createError({ statusCode: 500, statusMessage: error.value.message, fatal: true })
+}
+
+const press = pressData.value
 
 useHead({
+	link: [
+		{
+			rel: 'preload',
+			as: 'image',
+			href: 'https://admin.rkcad.com/assets/' + press.header_image,
+		},
+	],
 	titleTemplate: 'Press & Awards | Rosen Kelly Conway Architecture & Interior Design of Summit NJ',
 	meta: [
 		{
@@ -28,7 +43,7 @@ useHead({
 		{
 			hid: 'og:image',
 			property: 'og:image',
-			content: 'https://admin.rkcad.com/assets/' + press.header_image + 'key=xlarge',
+			content: 'https://admin.rkcad.com/assets/' + press.header_image + '?key=xlarge',
 		},
 		{
 			hid: 'og:title',
@@ -42,18 +57,6 @@ useHead({
 				'Press and Awards for Rosen Kelly Conway Architecture & Design: Embracing design heritage with a modern vision.',
 		},
 	],
-})
-
-const isImageLoaded = ref(false)
-
-onMounted(() => {
-	const image = new Image()
-
-	image.src = 'https://admin.rkcad.com/assets/' + press.header_image + 'key=xlarge'
-
-	image.onload = () => {
-		isImageLoaded.value = true
-	}
 })
 
 const formattedTitle = computed(() => {
@@ -73,10 +76,7 @@ const awardArticles = computed(() => {
 })
 </script>
 <template>
-	<div
-		v-if="isImageLoaded"
-		class="relative w-full min-h-screen flex flex-wrap flex-col justify-center items-center overflow-hidden press"
-	>
+	<div class="relative w-full min-h-screen flex flex-wrap flex-col justify-center items-center overflow-hidden press">
 		<div
 			class="page__header"
 			:style="'background-image: url(https://admin.rkcad.com/assets/' + press.header_image + ')'"
@@ -112,5 +112,4 @@ const awardArticles = computed(() => {
 			</div>
 		</div>
 	</div>
-	<LayoutLoader v-else />
 </template>

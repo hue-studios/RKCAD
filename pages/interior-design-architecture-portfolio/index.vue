@@ -5,22 +5,41 @@ definePageMeta({
 
 const { readItem, readItems } = useDirectusItems()
 
-const work = await readItem('work', 1, {
-	fields: ['header_image,title'],
+const { data: workData, error } = await useAsyncData('work-index', async () => {
+	const [work, projects] = await Promise.all([
+		readItem('work', 1, {
+			fields: ['header_image,title'],
+		}),
+		readItems('projects', {
+			filter: {
+				status: {
+					_eq: 'published',
+				},
+			},
+			fields: [
+				'status,title,category,style,location,images.directus_files_id.id,images.directus_files_id.title,images.directus_files_id.tags,images.directus_files_id.width,images.directus_files_id.height,url',
+			],
+		}),
+	])
+
+	return { work, projects }
 })
 
-const projectsReq = await readItems('projects', {
-	filter: {
-		status: {
-			_eq: 'published',
-		},
-	},
-	fields: [
-		'status,title,category,style,location,images.directus_files_id.id,images.directus_files_id.title,images.directus_files_id.tags,images.directus_files_id.width,images.directus_files_id.height,url',
-	],
-})
-console.log(projectsReq)
+if (error.value) {
+	throw createError({ statusCode: 500, statusMessage: error.value.message, fatal: true })
+}
+
+const work = workData.value.work
+const projectsReq = workData.value.projects
+
 useHead({
+	link: [
+		{
+			rel: 'preload',
+			as: 'image',
+			href: 'https://admin.rkcad.com/assets/' + work.header_image,
+		},
+	],
 	titleTemplate: 'Architecture & Interior Design Portfolio | Rosen Kelly Conway of Summit NJ',
 	meta: [
 		{
@@ -51,18 +70,6 @@ useHead({
 	],
 })
 
-const isImageLoaded = ref(false)
-
-onMounted(() => {
-	const image = new Image()
-
-	image.src = 'https://admin.rkcad.com/assets/' + work.header_image + '?key=xlarge'
-
-	image.onload = () => {
-		isImageLoaded.value = true
-	}
-})
-
 const formattedTitle = computed(() => {
 	return work.title.replace(/\n/g, '<br>')
 })
@@ -88,10 +95,7 @@ const commercial = computed(() => {
 })
 </script>
 <template>
-	<div
-		v-if="isImageLoaded"
-		class="relative w-full min-h-screen flex flex-wrap flex-col justify-center items-center work"
-	>
+	<div class="relative w-full min-h-screen flex flex-wrap flex-col justify-center items-center work">
 		<div
 			class="page__header"
 			:style="'background-image: url(https://admin.rkcad.com/assets/' + work.header_image + ')'"
@@ -108,7 +112,12 @@ const commercial = computed(() => {
 				</h3>
 			</div>
 			<div class="w-full">
-				<UtilitiesSlideshowGridNav :slides="architecture" class="One" />
+				<ClientOnly>
+					<UtilitiesSlideshowGridNav :slides="architecture" class="One" />
+					<template #fallback>
+						<div class="w-full relative slideshow-placeholder--grid-nav"></div>
+					</template>
+				</ClientOnly>
 			</div>
 			<div v-if="interior.length" class="w-full uppercase mt-20 page__body-header">
 				<h3 class="mb-10 page__body-header-title">
@@ -118,7 +127,12 @@ const commercial = computed(() => {
 				</h3>
 			</div>
 			<div v-if="interior.length" class="w-full">
-				<UtilitiesSlideshowGridNav :slides="interior" class="Two" />
+				<ClientOnly>
+					<UtilitiesSlideshowGridNav :slides="interior" class="Two" />
+					<template #fallback>
+						<div class="w-full relative slideshow-placeholder--grid-nav"></div>
+					</template>
+				</ClientOnly>
 			</div>
 			<div v-if="commercial.length" class="w-full uppercase mt-20 page__body-header">
 				<h3 class="mb-10 page__body-header-title">
@@ -128,11 +142,29 @@ const commercial = computed(() => {
 				</h3>
 			</div>
 			<div v-if="commercial.length" class="w-full">
-				<UtilitiesSlideshowGridNav :slides="commercial" class="Three" />
+				<ClientOnly>
+					<UtilitiesSlideshowGridNav :slides="commercial" class="Three" />
+					<template #fallback>
+						<div class="w-full relative slideshow-placeholder--grid-nav"></div>
+					</template>
+				</ClientOnly>
 			</div>
 		</div>
 	</div>
-	<LayoutLoader v-else />
 </template>
 
-<style scoped></style>
+<style scoped>
+/* swiper-container is a web component Vue does not SSR, so the grids mount on the client only.
+   This holds the same height UtilitiesSlideshowGridNav renders at (.slideshowSwiperGridwithNav) until then. */
+.slideshow-placeholder--grid-nav {
+	height: 435px;
+
+	@media (min-width: theme('screens.md')) {
+		height: 650px;
+	}
+
+	@media (min-width: theme('screens.xl')) {
+		height: 740px;
+	}
+}
+</style>

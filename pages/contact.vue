@@ -3,15 +3,20 @@ definePageMeta({
 	middleware: ['page'],
 })
 
-const isImageLoaded = ref(false)
+// Preload the background image the .contact media queries below will pick
+const contactImage = 'https://admin.rkcad.com/assets/73046284-e82d-4c2b-84b5-0246b56623bf?key='
 
-onMounted(() => {
-	const image = new Image()
-	image.src = 'https://admin.rkcad.com/assets/73046284-e82d-4c2b-84b5-0246b56623bf?key=xlarge'
-
-	image.onload = () => {
-		isImageLoaded.value = true
-	}
+useHead({
+	link: [
+		{ rel: 'preload', as: 'image', href: contactImage + 'medium', media: '(max-width: 767.98px)' },
+		{
+			rel: 'preload',
+			as: 'image',
+			href: contactImage + 'large',
+			media: '(min-width: 768px) and (max-width: 1023.98px)',
+		},
+		{ rel: 'preload', as: 'image', href: contactImage + 'xlarge', media: '(min-width: 1024px)' },
+	],
 })
 
 useSeoMeta({
@@ -22,7 +27,6 @@ useSeoMeta({
 </script>
 <template>
 	<div
-		v-if="isImageLoaded"
 		class="bg-cover bg-center bg-no-repeat relative w-full h-screen flex flex-row items-end justify-center overflow-hidden contact"
 	>
 		<LayoutRkc id="rkc-bg-icon-2" class="rkc-bg-icon" />
@@ -54,7 +58,6 @@ useSeoMeta({
 			</div>
 		</div>
 	</div>
-	<LayoutLoader v-else />
 </template>
 
 <style>

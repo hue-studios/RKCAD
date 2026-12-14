@@ -7,7 +7,7 @@
 			<div
 				v-if="article.images.length > 0"
 				:style="
-					'background-image: url(https://admin.rkcad.com/assets/' + article.images[0].directus_files_id + 'key=small)'
+					'background-image: url(https://admin.rkcad.com/assets/' + article.images[0].directus_files_id + '?key=medium)'
 				"
 				class="bg-no-repeat bg-center bg-cover article-card__image"
 			/>
