@@ -3,6 +3,14 @@ import tailwindcssForms from '@tailwindcss/forms'
 // const defaultTheme = require('tailwindcss/defaultTheme')
 // const colors = require('tailwindcss/colors')
 
+const shades = (name: string) =>
+	Object.fromEntries(
+		[50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map((n) => [
+			n,
+			`rgb(var(--color-${name}-${n}) / <alpha-value>)`,
+		]),
+	)
+
 module.exports = {
 	darkMode: 'class',
 	content: [
@@ -49,6 +57,15 @@ module.exports = {
 			},
 			zIndex: {
 				'-1': '-1',
+			},
+			// Previously injected by @nuxt/ui (gray/primary = zinc via CSS variables,
+			// defined in assets/css/ui-base.css). Kept identical so nothing shifts.
+			colors: {
+				primary: {
+					...shades('primary'),
+					DEFAULT: 'rgb(var(--color-primary-DEFAULT) / <alpha-value>)',
+				},
+				gray: shades('gray'),
 			},
 			fontFamily: {
 				sans: ['HelveticaNeueW01-Thin', 'Helvetica Neue', 'Helvetica', 'Arial', 'sans-serif'],
