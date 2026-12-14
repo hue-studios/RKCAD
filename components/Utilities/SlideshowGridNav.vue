@@ -1,9 +1,7 @@
 <script setup>
-import { register } from 'swiper/element/bundle'
-
-register()
-
 import { removeFirst } from '~~/utils/strings'
+import { assetUrl } from '~~/utils/images'
+import { swiperGridNav } from '~~/utils/swiper'
 
 const props = defineProps({
 	slides: {
@@ -19,15 +17,20 @@ const props = defineProps({
 })
 const nextBtn = `slideshowSwiperGrid__next-btn${props.class}`
 const prevBtn = `slideshowSwiperGrid__prev-btn${props.class}`
-const imageUrl = 'https://admin.rkcad.com/assets/'
+
+const root = ref(null)
+const container = ref(null)
+useSliderImages(root, container)
 </script>
 <template>
-	<div class="w-full relative">
+	<div ref="root" class="w-full relative">
 		<swiper-container
 			style="--swiper-navigation-color: var(--grey); --swiper-navigation-top-offset: 600px"
+			ref="container"
+			:modules="swiperGridNav.modules"
+			:injectStyles="swiperGridNav.styles"
 			:observer="true"
 			:observe-parents="true"
-			:modules="modules"
 			:space-between="35"
 			:breakpoints="{
 				300: { slidesPerView: 1, grid: { rows: 1, fill: 'row' } },
@@ -52,11 +55,15 @@ const imageUrl = 'https://admin.rkcad.com/assets/'
 				class="flex flex-col items-end justify-end overflow-hidden w-fit shadow-xl"
 			>
 				<nuxt-link :to="'/interior-design-architecture-portfolio/' + slide.url" class="work__card">
-					<div
-						v-if="slide.images.length > 0"
-						class="absolute w-full h-full bg-cover bg-center bg-no-repeat work__card-image"
-						:style="'background-image: url(' + imageUrl + slide.images[0].directus_files_id.id + '?key=medium)'"
-					></div>
+					<div v-if="slide.images.length > 0" class="absolute w-full h-full work__card-image">
+						<img
+							:src="assetUrl(slide.images[0].directus_files_id.id, 'medium')"
+							alt=""
+							loading="lazy"
+							decoding="async"
+							class="work__card-img"
+						/>
+					</div>
 					<div v-else class="absolute w-full h-full flex items-center justify-center work__card-image">
 						<LayoutRkc class="rkc-icon" />
 					</div>
@@ -143,6 +150,15 @@ const imageUrl = 'https://admin.rkcad.com/assets/'
 			margin: 0 20px;
 			fill: rgba(255, 255, 255, 0.5);
 		}
+	}
+
+	/* Same box, crop and focal point the former background-image had (bg-cover bg-center) */
+	&-img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: center;
 	}
 
 	&-title {

@@ -3,11 +3,15 @@
 		<!-- @click="handleView($event)" -->
 		<div class="flex flex-col items-start team-card">
 			<div class="w-full flex flex-col items-start justify-start team-card__header">
-				<div
-					v-if="person.image"
-					:style="'background-image: url(https://admin.rkcad.com/assets/' + person.image + '?key=medium)'"
-					class="bg-repeat-none bg-center bg-cover team-card__header-image shadow-xl"
-				/>
+				<div v-if="person.image" class="team-card__header-image shadow-xl">
+					<img
+						:src="assetUrl(person.image, 'medium')"
+						alt=""
+						loading="lazy"
+						decoding="async"
+						class="team-card__header-img"
+					/>
+				</div>
 				<div v-else class="flex items-center justify-center team-card__header-image">
 					<LayoutRkc class="rkc-icon" />
 				</div>
@@ -20,6 +24,7 @@
 </template>
 
 <script setup>
+import { assetUrl } from '~~/utils/images'
 import { useProfileStore } from '~~/store/ProfileStore'
 
 const profileStore = useProfileStore()
@@ -77,6 +82,15 @@ function showProfile() {
 			svg {
 				fill: var(--white);
 			}
+		}
+
+		/* Same crop and focal point as the former background-image (bg-cover bg-center) */
+		&-img {
+			display: block;
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+			object-position: center;
 		}
 
 		h3 {

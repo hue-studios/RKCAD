@@ -1,9 +1,7 @@
 <script setup>
-import { register } from 'swiper/element/bundle'
-
-register()
-
 import { removeFirst } from '~~/utils/strings'
+import { assetUrl } from '~~/utils/images'
+import { swiperGrid } from '~~/utils/swiper'
 
 const props = defineProps({
 	slides: {
@@ -18,15 +16,20 @@ const props = defineProps({
 	},
 })
 
-const imageUrl = 'https://admin.rkcad.com/assets/'
+const root = ref(null)
+const container = ref(null)
+useSliderImages(root, container)
 
 const filteredSlides = computed(() => {
 	return props.slides.filter((item) => item.url)
 })
 </script>
 <template>
-	<div class="w-full relative">
+	<div ref="root" class="w-full relative">
 		<swiper-container
+			ref="container"
+			:modules="swiperGrid.modules"
+			:injectStyles="swiperGrid.styles"
 			:observer="true"
 			:observe-parents="true"
 			:space-between="35"
@@ -52,11 +55,15 @@ const filteredSlides = computed(() => {
 				class="w-full flex flex-col items-end justify-end overflow-hidden shadow-xl"
 			>
 				<nuxt-link :to="'/interior-design-architecture-portfolio/' + slide.url" class="work__card">
-					<div
-						v-if="slide.images.length > 0"
-						class="absolute w-full h-full bg-cover bg-center bg-no-repeat work__card-image"
-						:style="'background-image: url(' + imageUrl + slide.images[0].directus_files_id.id + '?key=medium)'"
-					></div>
+					<div v-if="slide.images.length > 0" class="absolute w-full h-full work__card-image">
+						<img
+							:src="assetUrl(slide.images[0].directus_files_id.id, 'medium')"
+							alt=""
+							loading="lazy"
+							decoding="async"
+							class="work__card-img"
+						/>
+					</div>
 					<div v-else class="absolute w-full h-full flex items-center justify-center work__card-image">
 						<LayoutRkc class="rkc-icon" />
 					</div>
@@ -145,6 +152,15 @@ const filteredSlides = computed(() => {
 			margin: 0 20px;
 			fill: rgba(255, 255, 255, 0.5);
 		}
+	}
+
+	/* Same box, crop and focal point the former background-image had (bg-cover bg-center) */
+	&-img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: center;
 	}
 
 	&-title {

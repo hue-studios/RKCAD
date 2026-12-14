@@ -1,6 +1,7 @@
 <script setup>
 import { replaceNewlinesWithBreaks, replaceSpaceWithNewlines } from '~~/utils/strings'
 import { useProfileStore } from '~~/store/ProfileStore'
+import { assetUrl } from '~~/utils/images'
 
 const profileStore = useProfileStore()
 
@@ -10,7 +11,6 @@ function closeProfile() {
 	// setTimeout(profileStore.clearProfile(), 3000);
 	const profile = document.getElementById('team-content')
 	// profile.scrollTop = 0;
-	// console.log(profile)
 
 	profile.scrollIntoView({
 		behavior: 'smooth',
@@ -32,11 +32,15 @@ function closeProfile() {
 			class="flex items-start justify-center relative flex-col md:flex-row md:items-center team-profile__content"
 		>
 			<transition name="fade" mode="out-in">
-				<div
-					v-if="profileStore.profile.image"
-					class="team-profile__content-image shadow-xl"
-					:style="'background-image: url(https://admin.rkcad.com/assets/' + profileStore.profile.image + '?key=medium'"
-				></div>
+				<div v-if="profileStore.profile.image" class="team-profile__content-image shadow-xl">
+					<!-- Same file the team card shows, so it is already cached when the profile opens -->
+					<img
+						:src="assetUrl(profileStore.profile.image, 'medium')"
+						alt=""
+						decoding="async"
+						class="team-profile__content-img"
+					/>
+				</div>
 				<div v-else class="flex items-center justify-center team-profile__content-image">
 					<LayoutRkc class="rkc-icon" />
 				</div>
@@ -156,6 +160,15 @@ function closeProfile() {
 					}
 				}
 			}
+		}
+
+		/* Same crop and focal point as the former background-image (bg-center bg-cover) */
+		&-img {
+			display: block;
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+			object-position: center;
 		}
 
 		.team-profile__content-body::-webkit-scrollbar {

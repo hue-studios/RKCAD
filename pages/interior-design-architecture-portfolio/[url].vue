@@ -1,5 +1,7 @@
 <!-- eslint-disable vue/no-v-html -->
 <script setup>
+import { presetSrcset, gallerySizes } from '~~/utils/images'
+
 definePageMeta({
 	middleware: ['page'],
 })
@@ -18,7 +20,7 @@ const { data, error } = await useAsyncData('project-' + params.url, () =>
 			},
 		},
 		fields: [
-			'approach,location,before_after.directus_files_id,category,challenge,credits,id,images.directus_files_id.id,images.directus_files_id.description,images.directus_files_id.tags,intro,result,sort,style,title,url,press_and_awards.press_id.category,press_and_awards.press_id.category,press_and_awards.press_id.title,press_and_awards.press_id.description,press_and_awards.press_id.url,press_and_awards.press_id.link,press_and_awards.press_id.images.directus_files_id.id,press_and_awards.press_id.images.directus_files_id.description,press_and_awards.press_id.images.directus_files_id.tags',
+			'approach,location,before_after.directus_files_id,category,challenge,credits,id,images.directus_files_id.id,images.directus_files_id.width,images.directus_files_id.height,images.directus_files_id.description,images.directus_files_id.tags,intro,result,sort,style,title,url,press_and_awards.press_id.category,press_and_awards.press_id.category,press_and_awards.press_id.title,press_and_awards.press_id.description,press_and_awards.press_id.url,press_and_awards.press_id.link,press_and_awards.press_id.images.directus_files_id.id,press_and_awards.press_id.images.directus_files_id.description,press_and_awards.press_id.images.directus_files_id.tags',
 		],
 	}).then((items) => items?.[0] ?? null),
 )
@@ -63,7 +65,8 @@ title.value =
 	removeFirst(project.value.title) + ' ' + category.value + ' Project | Rosen Kelly Conway Architecture & Design'
 
 // Preload the first slide exactly as UtilitiesSlideshowThumbs renders it
-const heroImageId = project.value.images[0]?.directus_files_id.id
+const heroFile = project.value.images[0]?.directus_files_id
+const heroImageId = heroFile?.id
 const heroUrl = (key) => 'https://admin.rkcad.com/assets/' + heroImageId + '?key=' + key
 
 useHead({
@@ -78,8 +81,10 @@ useHead({
 					{
 						rel: 'preload',
 						as: 'image',
-						href: heroUrl('large'),
-						imagesrcset: heroUrl('small') + ' 400w, ' + heroUrl('medium') + ' 1024w, ' + heroUrl('large') + ' 1920w',
+						href: heroUrl('medium'),
+						imagesrcset: presetSrcset(heroFile),
+						imagesizes: gallerySizes,
+						fetchpriority: 'high',
 					},
 				]
 			: []),

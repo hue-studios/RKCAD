@@ -4,13 +4,15 @@
 			:to="'/architecture-design-press-awards/' + article.url"
 			class="relative flex flex-col items-start article-card"
 		>
-			<div
-				v-if="article.images.length > 0"
-				:style="
-					'background-image: url(https://admin.rkcad.com/assets/' + article.images[0].directus_files_id + '?key=medium)'
-				"
-				class="bg-no-repeat bg-center bg-cover article-card__image"
-			/>
+			<div v-if="article.images.length > 0" class="article-card__image">
+				<img
+					:src="assetUrl(article.images[0].directus_files_id, 'medium')"
+					alt=""
+					loading="lazy"
+					decoding="async"
+					class="article-card__img"
+				/>
+			</div>
 			<div v-else class="flex items-center justify-center article-card__image">
 				<LayoutRkc class="rkc-icon" />
 			</div>
@@ -21,6 +23,8 @@
 </template>
 
 <script setup>
+import { assetUrl } from '~~/utils/images'
+
 const props = defineProps({
 	article: {
 		type: Object,
@@ -74,11 +78,23 @@ const category = props.article.category.toLowerCase()
 		transform: scale(1);
 		transition: all 0.5s var(--curve);
 		background-blend-mode: darken;
+		/* The image blends with this box's background colour only (as background-blend-mode did) */
+		isolation: isolate;
 
 		svg {
 			padding: 0 20px;
 			fill: rgba(255, 255, 255, 0.5);
 		}
+	}
+
+	/* Reproduces the former background-image: bg-cover bg-center, darkened by the box's background colour */
+	&__img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: center;
+		mix-blend-mode: darken;
 	}
 
 	&__title {
