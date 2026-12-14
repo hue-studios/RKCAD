@@ -95,41 +95,47 @@ useHead({
 })
 </script>
 <template>
-	<div class="relative w-full flex items-center justify-center flex-col min-h-screen mx-auto article">
-		<div class="w-full relative article__slideshow">
-			<!-- swiper-container is a web component Vue does not SSR; render it on the client only (height is fixed by .article__slideshow) -->
-			<ClientOnly>
-				<UtilitiesSlideshowThumbs
-					v-if="article.images.length"
-					:slides="article.images"
-					:title="'RKC ' + article.category + ': ' + article.title"
-				/>
-			</ClientOnly>
-		</div>
-		<div
-			class="w-full flex items-start flex-col justify-between uppercase tracking-wide mt-20 max-w-7xl article__header mx-w-7xl mt-10 lg:mt-14"
-		>
-			<h1 class="relative">
-				{{ article.title }}
-				<span class="hidden">
-					<span>{{ article.category }}</span>
-					Article for Rosen Kelly Conway
-				</span>
-			</h1>
-			<p
-				v-if="articleDescription"
-				class="w-full normal-case text-sm leading-8 whitespace-pre-line mb-4 article__description"
+	<div
+		class="relative w-full flex items-center justify-center flex-col min-h-screen mx-auto article"
+		:class="{ 'article--described': articleDescription }"
+		:data-description="articleDescription || undefined"
+	>
+		<div class="w-full flex items-center flex-col article__inner">
+			<div class="w-full relative article__slideshow">
+				<!-- swiper-container is a web component Vue does not SSR; render it on the client only (height is fixed by .article__slideshow) -->
+				<ClientOnly>
+					<UtilitiesSlideshowThumbs
+						v-if="article.images.length"
+						:slides="article.images"
+						:title="'RKC ' + article.category + ': ' + article.title"
+					/>
+				</ClientOnly>
+			</div>
+			<div
+				class="w-full flex items-start flex-col justify-between uppercase tracking-wide mt-20 max-w-7xl article__header mx-w-7xl mt-10 lg:mt-14"
 			>
-				{{ articleDescription }}
-			</p>
-			<a v-if="article.link" :href="article.link" target="_blank">
-				View Article
-				<Icon name="ArrowRight" class="ml-1 arrow-right-icon" />
-			</a>
-			<nuxt-link v-if="article.project" :to="'/interior-design-architecture-portfolio/' + article.project.url">
-				View Project
-				<Icon name="ArrowRight" class="ml-1 arrow-right-icon" />
-			</nuxt-link>
+				<h1 class="relative">
+					{{ article.title }}
+					<span class="hidden">
+						<span>{{ article.category }}</span>
+						Article for Rosen Kelly Conway
+					</span>
+				</h1>
+				<p
+					v-if="articleDescription"
+					class="w-full normal-case text-sm leading-8 whitespace-pre-line mb-4 article__description"
+				>
+					{{ articleDescription }}
+				</p>
+				<a v-if="article.link" :href="article.link" target="_blank">
+					View Article
+					<Icon name="ArrowRight" class="ml-1 arrow-right-icon" />
+				</a>
+				<nuxt-link v-if="article.project" :to="'/interior-design-architecture-portfolio/' + article.project.url">
+					View Project
+					<Icon name="ArrowRight" class="ml-1 arrow-right-icon" />
+				</nuxt-link>
+			</div>
 		</div>
 	</div>
 </template>
@@ -144,6 +150,36 @@ useHead({
 	@media (min-width: theme('screens.sm')) {
 		padding-left: 35px;
 		padding-right: 35px;
+	}
+
+	/*
+	 * .article centres its content in min-h-screen. A description would eat into that free space and lift the
+	 * slideshow, so on described articles the page becomes a one-cell grid: the content (.article__inner) is centred
+	 * over an invisible sizer that is 100vh plus the description's exact height (same text, width and type as
+	 * p.article__description, read from data-description). The free space above the slideshow is therefore the
+	 * same as on an article without a description.
+	 */
+	&--described {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+
+		&::before {
+			content: attr(data-description);
+			grid-area: 1 / 1;
+			visibility: hidden;
+			pointer-events: none;
+			padding-top: 100vh;
+			margin-bottom: 1rem; /* p.article__description mb-4 */
+			white-space: pre-line;
+			font-size: 14px;
+			line-height: 2rem; /* leading-8 */
+			letter-spacing: 0.1rem; /* tracking-wide (.1em) as computed on .article__header's 1rem text */
+		}
+
+		.article__inner {
+			grid-area: 1 / 1;
+			align-self: center;
+		}
 	}
 
 	&__slideshow {
