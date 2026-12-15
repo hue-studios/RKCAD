@@ -43,7 +43,18 @@ onMounted(() => {
 	const introAnimation = document.getElementById('intro-animation')?.getAnimations?.()[0]
 	const elapsed = Number(introAnimation?.currentTime) || 0
 
-	setTimeout(hideIntroAnimation, Math.max(0, 6000 - elapsed))
+	const introDone = new Promise((resolve) => setTimeout(resolve, Math.max(0, 6000 - elapsed)))
+
+	// Never fade to an empty hero: hold the reveal until the first photo is decoded (4s at most)
+	const heroReady = new Promise((resolve) => {
+		if (!heroImage) return resolve()
+		const image = new Image()
+		image.src = heroImage + '?key=large'
+		image.decode().then(resolve, resolve)
+	})
+	const heroTimeout = new Promise((resolve) => setTimeout(resolve, Math.max(0, 10000 - elapsed)))
+
+	Promise.all([introDone, Promise.race([heroReady, heroTimeout])]).then(hideIntroAnimation)
 })
 
 // Hero slides keep their fixed (parallax) background, but each slide only gets its image when it is

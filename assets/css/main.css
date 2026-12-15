@@ -11,6 +11,49 @@ html {
 a {
   transition: all 0.3s var(--curve);
 }
+/* In-page fades: <transition name="fade"> on the home intro -> hero, team profile and application form.
+   Not related to page navigation, which is below. */
+.fade-enter-from {
+  opacity: 0;
+  /* transform: scale(0.98); */
+  .page__header {
+    h1 {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+  }
+  .contact__info {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  .project__slideshow {
+    opacity: 0;
+  }
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: all 0.65s var(--curve);
+}
+.fade-enter,
+.fade-leave-to {
+  opacity: 0;
+  /* transform: scale(0.98); */
+  .page__header {
+    h1 {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+  }
+  .contact__info {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  .project__slideshow {
+    opacity: 0;
+  }
+}
+
 /* ---- Page transitions (plugins/page-transitions.client.ts) ----------------------------------------------
    The outgoing and incoming pages overlap in one cross-fade (the root snapshot). Only opacity and transform
    animate. Both opacities share one easing so they always sum to 1: no dip, no flash of the background.
